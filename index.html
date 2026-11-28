@@ -1,357 +1,612 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RGB Sync</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RGB Sync Pro</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  background: #0c0c12;
-  color: white;
-  font-family: -apple-system, sans-serif;
-  margin: 0;
-  padding: 20px;
-}
-h1 {
-  font-size: 36px;
-  margin-bottom: 5px;
-  background: linear-gradient(90deg,#ff4081,#956aff,#00cfff);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-p { color: #aaa; }
-.card {
-  background: #1b1b26;
-  border-radius: 18px;
-  padding: 18px;
-  margin: 14px 0;
-}
-.device {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 14px 0;
-  border-bottom: 1px solid #333;
-}
-button {
-  background: #7955ee;
-  color: white;
-  border: none;
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 15px;
-  margin: 4px;
-}
-button:disabled { opacity: .5; }
-input[type=color] {
-  width: 100%;
-  height: 100px;
-  background: transparent;
-  border: none;
-}
-input[type=range] {
-  width: 100%;
-  accent-color: #956aff;
-}
-.status {
-  font-size: 12px;
-  color: #aaa;
-}
-.colors {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.swatch {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-}
-#log {
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:#eee;font:16px -apple-system,sans-serif;padding:16px 16px 100px}
+h1{font-size:28px;margin:0}
+small,p{color:#a7a7bb}
+section{background:#1c1c29;border:1px solid #303043;border-radius:16px;padding:15px;margin:14px 0}
+button,input,select{font:inherit}
+button,select{background:#33334b;color:white;border:1px solid #484860;border-radius:12px;padding:13px;cursor:pointer}
+button.active{background:#7654d8}
+button:disabled{opacity:.5}
+input[type=range]{width:100%;accent-color:#a78bfa}
+input[type=color]{width:100%;height:48px;background:none;border:0}
+input[type=text]{width:100%;background:#101018;color:white;border:1px solid #444;border-radius:8px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pad{min-height:78px;text-shadow:0 1px 3px black;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+.row>*{min-width:0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#191925;display:flex;gap:5px;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:2}
+nav button{flex:1;padding:12px 4px;font-size:14px}
+.hidden{display:none}
+.danger{background:#572b40}
+.status{font-size:12px;color:#b8b8ca}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+label{display:block;margin:12px 0}
+h2{font-size:18px;margin:0 0 12px}
+.wide{width:100%}
 </style>
 </head>
 <body>
 
-<h1>RGB Sync</h1>
-<p>Your lights. One controller.</p>
+<h1>RGB SYNC <span style="color:#ad91ff">PRO</span></h1>
+<p id="summary">0 / 3 fixtures connected</p>
 
-<div class="card">
-<h2>Devices</h2>
-
-<div class="device">
-<div>Floor Lamp 1
-<div class="status" id="s0">Disconnected</div>
-<input type="checkbox" id="e0" checked> Include
+<section>
+<div class="row">
+<b>Master dimmer</b>
+<span id="masterValue">100%</span>
 </div>
-<button onclick="connectLight(0)">Connect</button>
-</div>
+<input id="master" type="range" min="0" max="100" value="100">
+<button class="wide danger" id="blackout">BLACKOUT</button>
+</section>
 
-<div class="device">
-<div>Floor Lamp 2
-<div class="status" id="s1">Disconnected</div>
-<input type="checkbox" id="e1" checked> Include
-</div>
-<button onclick="connectLight(1)">Connect</button>
-</div>
+<main id="live">
+<section>
+<h2>Performance pads</h2>
+<div class="grid" id="pads"></div>
+</section>
+<section>
+<h2>Saved scenes</h2>
+<div class="grid" id="liveScenes"></div>
+</section>
+</main>
 
-<div class="device">
-<div>Govee H617F
-<div class="status" id="s2">Disconnected</div>
-<input type="checkbox" id="e2" checked> Include
-</div>
-<button onclick="connectLight(2)">Connect</button>
-</div>
+<main id="effects" class="hidden">
+<section>
+<h2>Effect builder</h2>
+<label>Pattern
+<select id="pattern" class="wide">
+<option>Solid</option>
+<option>Rainbow</option>
+<option>Breathe</option>
+<option>Chase</option>
+<option>Alternating</option>
+<option>Wave</option>
+</select>
+</label>
 
-<button onclick="disconnectAll()">Disconnect All</button>
-</div>
+<label>Color A
+<input id="a" type="color" value="#8844ff">
+</label>
 
-<div class="card">
-<h2>Color</h2>
-<input type="color" id="color" value="#ff0000"
-oninput="stopEffect(); applyColor()">
+<label>Color B
+<input id="b" type="color" value="#00bbff">
+</label>
 
-<div class="colors" id="presets"></div>
+<label>Cycle duration:
+<span id="durationValue">12</span> seconds
+<input id="duration" type="range" min="8" max="60" value="12">
+</label>
 
-<h3>Brightness <span id="bv">100%</span></h3>
-<input type="range" id="brightness"
-min="0" max="100" value="100"
-oninput="document.getElementById('bv').textContent=this.value+'%'; applyColor()">
-</div>
+<label>Scene transition:
+<span id="fadeValue">3</span> seconds
+<input id="fade" type="range" min="0" max="10" value="3">
+</label>
 
-<div class="card">
-<h2>Effects</h2>
-<button onclick="stopEffect(); applyColor()">Solid</button>
-<button onclick="startEffect()">Rainbow</button>
-<button onclick="stopEffect()">Stop Effect</button>
+<button class="wide active" id="apply">Apply effect</button>
+<button class="wide" id="hold">Hold current colors</button>
+</section>
+</main>
 
-<h3>Speed</h3>
-<input type="range" id="speed"
-min="1" max="10" value="3">
-</div>
+<main id="fixtures" class="hidden">
+<section>
+<h2>Bluetooth fixtures</h2>
+<div id="devices"></div>
+<button class="wide" id="disconnect">Disconnect all</button>
+</section>
+<section>
+<h2>Connection log</h2>
+<div id="log">Ready.</div>
+</section>
+</main>
 
-<div class="card">
-<h2>Connection Log</h2>
-<div id="log">Ready to connect.</div>
-</div>
+<main id="scenes" class="hidden">
+<section>
+<h2>Save current effect</h2>
+<input id="sceneName" type="text" maxlength="40" placeholder="Scene name">
+<button class="wide active" id="save">Save scene</button>
+</section>
+<section>
+<h2>Scene library</h2>
+<div id="library"></div>
+</section>
+</main>
+
+<nav id="nav">
+<button data-tab="live" class="active">Live</button>
+<button data-tab="effects">Effects</button>
+<button data-tab="fixtures">Fixtures</button>
+<button data-tab="scenes">Scenes</button>
+</nav>
 
 <script>
-const lampService =
-'0000fff0-0000-1000-8000-00805f9b34fb';
+'use strict';
 
-const lampChar =
-'0000fff3-0000-1000-8000-00805f9b34fb';
+const $=id=>document.getElementById(id);
 
-const goveeService =
-'00010203-0405-0607-0809-0a0b0c0d1910';
+const lampService='0000fff0-0000-1000-8000-00805f9b34fb';
+const lampChar='0000fff3-0000-1000-8000-00805f9b34fb';
+const goveeService='00010203-0405-0607-0809-0a0b0c0d1910';
+const goveeChar='00010203-0405-0607-0809-0a0b0c0d2b11';
 
-const goveeChar =
-'00010203-0405-0607-0809-0a0b0c0d2b11';
+const lights=[
+'MELK-OA10 30',
+'MELK-OA10 35',
+'Govee_H617F_4F18'
+].map((name,i)=>({
+name,i,level:100,include:true,
+last:'',lastAt:0,manual:null
+}));
 
-const lights = [
-  {name:'MELK-OA10 30'},
-  {name:'MELK-OA10 35'},
-  {name:'Govee_H617F_4F18'}
-];
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
 
-let effect = null;
-let hue = 0;
-let busy = false;
+let current={
+pattern:'Solid',
+a:'#8844ff',
+b:'#00bbff',
+duration:12,
+fade:3
+};
 
-function log(message) {
-  const el = document.getElementById('log');
-  el.textContent = message + '\n' +
-    el.textContent.slice(0,1500);
+let start=performance.now();
+let from=lights.map(()=>[0,0,0]);
+let shown=from.map(x=>x.slice());
+let held=null;
+let black=false;
+let saved=[];
+
+try{
+saved=JSON.parse(localStorage.getItem('rgbProScenes')||'[]');
+if(!Array.isArray(saved))saved=[];
+}catch(e){}
+
+function log(s){
+$('log').textContent=(s+'\n'+$('log').textContent).slice(0,1800);
 }
 
-function status(i,message) {
-  document.getElementById('s'+i).textContent = message;
-}
+function refresh(){
+$('summary').textContent=
+lights.filter(l=>l.char&&l.device?.gatt?.connected).length+
+' / 3 fixtures connected';
 
-async function connectLight(i) {
-  const l = lights[i];
+lights.forEach(l=>{
+$('status'+l.i).textContent=
+l.char&&l.device?.gatt?.connected?
+'Connected':l.state||'Disconnected';
 
-  if (l.device?.gatt?.connected) return;
-
-  try {
-    status(i,'Selecting device...');
-
-    l.device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [lampService,goveeService]
-    });
-
-    status(i,'Connecting...');
-
-    l.device.addEventListener(
-      'gattserverdisconnected', () => {
-        l.char = null;
-        status(i,'Disconnected');
-        log(l.name+' disconnected');
-      }
-    );
-
-    const server = await l.device.gatt.connect();
-
-    const service = await server.getPrimaryService(
-      i === 2 ? goveeService : lampService
-    );
-
-    l.char = await service.getCharacteristic(
-      i === 2 ? goveeChar : lampChar
-    );
-
-    status(i,'Connected');
-    log(l.name+' connected');
-
-    if(i === 2) await heartbeat();
-
-  } catch(e) {
-    status(i,'Connection failed');
-    log(l.name+': '+e.message);
-  }
-}
-
-async function write(i,data) {
-  const l = lights[i];
-
-  if(!l.char || !l.device?.gatt?.connected) return;
-  if(l.writing) return;
-
-  l.writing = true;
-
-  try {
-    const bytes = new Uint8Array(data);
-
-    if(l.char.properties.writeWithoutResponse &&
-       l.char.writeValueWithoutResponse) {
-      await l.char.writeValueWithoutResponse(bytes);
-    } else {
-      await l.char.writeValue(bytes);
-    }
-  } catch(e) {
-    log(l.name+': '+e.message);
-  } finally {
-    l.writing = false;
-  }
-}
-
-function goveePacket(data) {
-  const packet = new Uint8Array(20);
-  packet.set(data);
-  let checksum = 0;
-  for(let i=0;i<19;i++) checksum ^= packet[i];
-  packet[19] = checksum;
-  return packet;
-}
-
-async function heartbeat() {
-  await write(2,goveePacket([0xaa,0x01]));
-}
-
-setInterval(heartbeat,2000);
-
-async function sendRGB(r,g,b) {
-  if(busy) return;
-  busy = true;
-
-  try {
-    const brightness =
-      Number(document.getElementById('brightness').value)/100;
-
-    r = Math.round(r*brightness);
-    g = Math.round(g*brightness);
-    b = Math.round(b*brightness);
-
-    const lampPacket = [
-      0x7e,0x07,0x05,0x03,
-      r,g,b,0x10,0xef
-    ];
-
-    const stripPacket = goveePacket([
-      0x33,0x05,0x15,0x01,
-      r,g,b,0,0,0,0,0,
-      0xff,0x7f
-    ]);
-
-    await Promise.all(lights.map((l,i) => {
-      if(!document.getElementById('e'+i).checked) return;
-      return write(i,i===2 ? stripPacket : lampPacket);
-    }));
-  } finally {
-    busy = false;
-  }
-}
-
-function applyColor() {
-  const c = document.getElementById('color').value;
-  sendRGB(
-    parseInt(c.slice(1,3),16),
-    parseInt(c.slice(3,5),16),
-    parseInt(c.slice(5,7),16)
-  );
-}
-
-function stopEffect() {
-  clearInterval(effect);
-  effect = null;
-}
-
-function startEffect() {
-  stopEffect();
-
-  effect = setInterval(() => {
-    hue = (hue +
-      Number(document.getElementById('speed').value)) % 360;
-
-    const x = 255 *
-      (1-Math.abs((hue/60)%2-1));
-
-    let rgb;
-
-    if(hue<60) rgb=[255,x,0];
-    else if(hue<120) rgb=[x,255,0];
-    else if(hue<180) rgb=[0,255,x];
-    else if(hue<240) rgb=[0,x,255];
-    else if(hue<300) rgb=[x,0,255];
-    else rgb=[255,0,x];
-
-    sendRGB(...rgb);
-  },150);
-}
-
-function disconnectAll() {
-  stopEffect();
-  lights.forEach(l => {
-    if(l.device?.gatt?.connected)
-      l.device.gatt.disconnect();
-  });
-}
-
-const presets = [
-  '#ff0000','#00ff00','#0000ff',
-  '#ff00ff','#00ffff','#ffff00',
-  '#ff6600','#8800ff','#ffffff'
-];
-
-presets.forEach(color => {
-  const button = document.createElement('button');
-  button.className = 'swatch';
-  button.style.background = color;
-  button.setAttribute('aria-label',color);
-  button.onclick = () => {
-    stopEffect();
-    document.getElementById('color').value = color;
-    applyColor();
-  };
-  document.getElementById('presets').appendChild(button);
+$('connect'+l.i).textContent=
+l.char&&l.device?.gatt?.connected?
+'Disconnect':'Connect';
 });
+}
+
+lights.forEach(l=>{
+let box=document.createElement('div');
+
+box.innerHTML=`
+<div class="row">
+<div>
+<b>${['Left lamp','Right lamp','Govee strip'][l.i]}</b>
+<div class="status" id="status${l.i}">Disconnected</div>
+</div>
+<button id="connect${l.i}">Connect</button>
+</div>
+
+<label>
+<input type="checkbox" checked id="include${l.i}">
+Follow live effects
+</label>
+
+<label>
+Fixture dimmer
+<span id="levelText${l.i}">100%</span>
+<input type="range" min="0" max="100" value="100" id="level${l.i}">
+</label>
+
+<label>
+Individual color
+<input type="color" value="#8844ff" id="manual${l.i}">
+</label>
+<hr>`;
+
+$('devices').append(box);
+
+$('connect'+l.i).onclick=()=>connect(l);
+
+$('include'+l.i).onchange=e=>{
+l.include=e.target.checked;
+l.manual=l.include?null:shown[l.i].slice();
+l.last='';
+};
+
+$('level'+l.i).oninput=e=>{
+l.level=+e.target.value;
+$('levelText'+l.i).textContent=l.level+'%';
+l.last='';
+};
+
+$('manual'+l.i).oninput=e=>{
+l.manual=rgb(e.target.value);
+l.include=false;
+$('include'+l.i).checked=false;
+l.last='';
+};
+});
+
+async function connect(l){
+if(l.device?.gatt?.connected){
+l.device.gatt.disconnect();
+return;
+}
+
+if(l.connecting)return;
+l.connecting=true;
+
+try{
+l.state='Selecting...';
+refresh();
+
+if(!navigator.bluetooth)
+throw Error('Open this site in Bluefy');
+
+const d=await navigator.bluetooth.requestDevice({
+acceptAllDevices:true,
+optionalServices:[lampService,goveeService]
+});
+
+if(lights.some(x=>x!==l&&x.device?.id===d.id&&x.device?.gatt?.connected))
+throw Error('Device already assigned');
+
+if(d.name&&d.name.replace(/\s+/g,' ').trim()!==l.name)
+throw Error('Select '+l.name);
+
+l.device=d;
+
+d.addEventListener('gattserverdisconnected',()=>{
+if(l.device!==d)return;
+l.char=null;
+l.state='Disconnected';
+refresh();
+});
+
+l.state='Connecting...';
+refresh();
+
+const server=await d.gatt.connect();
+
+const service=await server.getPrimaryService(
+l.i===2?goveeService:lampService
+);
+
+l.char=await service.getCharacteristic(
+l.i===2?goveeChar:lampChar
+);
+
+l.last='';
+l.lastAt=0;
+
+log(l.name+' connected');
+
+if(l.i===2)
+await write(l,packet([0xaa,1]));
+
+}catch(e){
+l.state='Connection failed';
+l.char=null;
+
+if(l.device?.gatt?.connected)
+l.device.gatt.disconnect();
+
+log(l.name+': '+e.message);
+
+}finally{
+l.connecting=false;
+refresh();
+}
+}
+
+function packet(data){
+const p=new Uint8Array(20);
+p.set(data);
+for(let i=0;i<19;i++)p[19]^=p[i];
+return p;
+}
+
+async function write(l,p){
+if(!l.char||!l.device?.gatt?.connected||l.busy)
+return false;
+
+l.busy=true;
+
+try{
+const c=l.char;
+const bytes=new Uint8Array(p);
+
+if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)
+await c.writeValueWithoutResponse(bytes);
+
+else if(c.writeValueWithResponse&&c.properties.write)
+await c.writeValueWithResponse(bytes);
+
+else
+await c.writeValue(bytes);
+
+return true;
+
+}catch(e){
+log(l.name+': '+e.message);
+return false;
+
+}finally{
+l.busy=false;
+}
+}
+
+setInterval(()=>{
+write(lights[2],packet([0xaa,1]));
+},2000);
+
+function hue(h){
+return [0,4,2].map(n=>{
+let k=(n+h/60)%6;
+return 255*(1-Math.max(0,Math.min(k,4-k,1)));
+});
+}
+
+function target(i,t){
+if(held)return held[i];
+
+const a=rgb(current.a);
+const b=rgb(current.b);
+const p=t/current.duration;
+
+let wave=x=>(1-Math.cos(2*Math.PI*x))/2;
+
+switch(current.pattern){
+
+case 'Rainbow':
+return hue(((p+i*.12)*360%360+360)%360);
+
+case 'Breathe':
+return a.map(v=>v*(.25+.75*wave(p)));
+
+case 'Chase':
+return mix(b,a,Math.pow(wave(p-i/3),3));
+
+case 'Alternating':
+return mix(a,b,wave(p+i*.5));
+
+case 'Wave':
+return mix(a,b,wave(p-i/3));
+
+default:
+return a;
+}
+}
+
+function frame(){
+const now=performance.now();
+const t=(now-start)/1000;
+
+lights.forEach(l=>{
+
+let c=l.include?
+mix(
+from[l.i],
+target(l.i,t),
+current.fade?Math.min(1,t/current.fade):1
+):
+l.manual||shown[l.i];
+
+shown[l.i]=c;
+
+let out=c.map(v=>clamp(
+v*l.level/100*
+(+$('master').value)/100*
+(black?0:1)
+));
+
+let key=out.join(',');
+
+if(!l.char||l.busy||key===l.last)return;
+
+if(l.i===2&&!black&&now-l.lastAt<700)return;
+
+const p=l.i===2?
+packet([
+0x33,5,0x15,1,
+...out,
+0,0,0,0,0,
+0xff,0x7f
+]):
+[
+0x7e,7,5,3,
+...out,
+0x10,0xef
+];
+
+l.lastAt=now;
+
+write(l,p).then(ok=>{
+if(ok)l.last=key;
+});
+
+});
+}
+
+setInterval(frame,150);
+
+function settings(){
+return {
+pattern:$('pattern').value,
+a:$('a').value,
+b:$('b').value,
+duration:+$('duration').value,
+fade:+$('fade').value
+};
+}
+
+function activate(s){
+from=shown.map(x=>x.slice());
+current={...s};
+held=null;
+start=performance.now();
+
+['pattern','a','b','duration','fade'].forEach(k=>{
+$(k).value=current[k];
+});
+
+$('durationValue').textContent=current.duration;
+$('fadeValue').textContent=current.fade;
+}
+
+$('apply').onclick=()=>activate(settings());
+
+$('hold').onclick=()=>{
+held=shown.map(x=>x.slice());
+from=held.map(x=>x.slice());
+start=performance.now();
+};
+
+$('duration').oninput=()=>{
+$('durationValue').textContent=$('duration').value;
+};
+
+$('fade').oninput=()=>{
+$('fadeValue').textContent=$('fade').value;
+};
+
+$('master').oninput=()=>{
+$('masterValue').textContent=$('master').value+'%';
+};
+
+$('blackout').onclick=()=>{
+black=!black;
+
+$('blackout').textContent=
+black?'RELEASE BLACKOUT':'BLACKOUT';
+
+lights.forEach(l=>l.last='');
+};
+
+$('disconnect').onclick=()=>{
+lights.forEach(l=>l.device?.gatt?.disconnect());
+};
+
+const presets=[
+['Warm up','Solid','#ff7722','#ffbb55'],
+['Ocean','Wave','#0044ff','#00bbcc'],
+['Purple haze','Breathe','#aa44ff','#6633ff'],
+['Color chase','Chase','#ff2255','#2244ff'],
+['Rainbow','Rainbow','#ff0000','#00ff00'],
+['Alternating','Alternating','#ff6600','#7744ff'],
+['Cool down','Solid','#3344aa','#3344aa'],
+['Ambient','Wave','#aa4488','#225577']
+];
+
+presets.forEach(([name,pattern,a,b])=>{
+let el=document.createElement('button');
+
+el.className='pad';
+el.textContent=name;
+el.style.background=
+`linear-gradient(135deg,${a}88,${b}44)`;
+
+el.onclick=()=>activate({
+pattern,a,b,duration:12,fade:3
+});
+
+$('pads').append(el);
+});
+
+function render(){
+
+$('library').replaceChildren();
+$('liveScenes').replaceChildren();
+
+if(!saved.length){
+$('library').textContent='No saved scenes yet.';
+$('liveScenes').textContent='Save a scene in the Scenes tab.';
+}
+
+saved.forEach((s,i)=>{
+
+const b=document.createElement('button');
+b.textContent=s.name;
+b.className='pad';
+b.onclick=()=>activate(s.effect);
+$('liveScenes').append(b);
+
+const row=document.createElement('div');
+row.className='row';
+
+const play=document.createElement('button');
+play.textContent=s.name;
+play.onclick=()=>activate(s.effect);
+
+const del=document.createElement('button');
+del.textContent='Delete';
+
+del.onclick=()=>{
+saved.splice(i,1);
+persist();
+};
+
+row.append(play,del);
+$('library').append(row);
+
+});
+}
+
+function persist(){
+try{
+localStorage.setItem('rgbProScenes',JSON.stringify(saved));
+}catch(e){
+log('Scene storage unavailable');
+}
+render();
+}
+
+$('save').onclick=()=>{
+const name=$('sceneName').value.trim();
+
+if(!name)return;
+
+saved.push({
+name,
+effect:{...current}
+});
+
+persist();
+$('sceneName').value='';
+};
+
+document.querySelectorAll('#nav button').forEach(b=>{
+b.onclick=()=>{
+
+document.querySelectorAll('main').forEach(m=>{
+m.classList.toggle('hidden',m.id!==b.dataset.tab);
+});
+
+document.querySelectorAll('#nav button').forEach(x=>{
+x.classList.toggle('active',x===b);
+});
+
+};
+});
+
+render();
+refresh();
+
 </script>
 </body>
 </html>
